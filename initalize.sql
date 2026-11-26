@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS UserWorkspace;
 DROP TABLE IF EXISTS ComputerTimeZone;
 DROP TABLE IF EXISTS ComputerMemTotal;
 DROP TABLE IF EXISTS ComputerMemUse;
@@ -6,8 +7,9 @@ DROP TABLE IF EXISTS ComputerDskTotal;
 DROP TABLE IF EXISTS ComputerDskUse;
 DROP TABLE IF EXISTS ComputerNetConnection;
 DROP TABLE IF EXISTS ComputerLastHeartbeat;
-DROP TABLE IF EXISTS ComputerName;
 DROP TABLE IF EXISTS ServerWorkspaces;
+DROP TABLE IF EXISTS Users;
+DROP TABLE IF EXISTS ComputerName;
 
 CREATE TABLE ComputerName(
     CompID VARCHAR(50),
@@ -89,8 +91,22 @@ CREATE TABLE ComputerLastHeartbeat(
         REFERENCES ComputerName(CompID)
         ON DELETE CASCADE
 );
+CREATE TABLE Users(
+    UserID INT PRIMARY KEY,
+    UserEmail VARCHAR(75),
+    UserPassHash VARCHAR(64)
+);
 CREATE TABLE ServerWorkspaces(
     workspaceID VARCHAR(75),
     workspaceSetup JSON,
     PRIMARY KEY(workspaceID)
+
+);
+CREATE TABLE UserWorkspace(
+    workspaceID VARCHAR(75),
+    UserID INT,
+    CONSTRAINT fk_userID_Workspaces FOREIGN KEY (UserID) REFERENCES Users(UserID)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_WorkspaceID_UserWorkSpace FOREIGN KEY(workspaceID) REFERENCES ServerWorkspaces(workspaceID)
+        ON DELETE CASCADE
 );

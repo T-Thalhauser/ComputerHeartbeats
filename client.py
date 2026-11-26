@@ -9,7 +9,7 @@ SECONDS_SLEEP = 30
 API_base = os.getenv("api_url",'')
 def get_systring():
     mem = psutil.virtual_memory()
-    dsk = psutil.disk_usage("/")
+    dsk = psutil.disk_usage("/System/Volumes/Data")
     net = psutil.net_if_stats()
     return {
         "CompID":COMPUTER_ID,
@@ -34,5 +34,5 @@ while True:
     encrypted = base64.urlsafe_b64encode(noonce+aesgcm.encrypt(noonce,sys_str,None))
     req = requests.post(API_base,data=encrypted)
     if req.status_code != 202:
-        pass
+        print("!Error")
     time.sleep(SECONDS_SLEEP)
