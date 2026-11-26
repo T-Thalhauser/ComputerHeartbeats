@@ -175,6 +175,7 @@ const WIDGET_VALUES = [
 ];
 const WIDGET_TYPES = [
   { id: "num",   label: "Numeric" },
+  { id: "pct",   label: "Percentage"},
   { id: "chart", label: "Chart" },
   { id: "table", label: "Table" }
 ];
@@ -273,17 +274,46 @@ const API = {
     return await r.json();
   },
   /* ── auth endpoints ── */
-  async login(email, password){
-    const r = await fetch('/api/login', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ email, password })
-    });
-    if(!r.ok) throw new Error(r.status === 401 ? "Invalid email or password" : "HTTP " + r.status);
-    const data = await r.json();
-    setToken(data.token);
-    return data;
-  },
+  async login(email, password) {
+  console.log("LOGIN CALLED WITH:", { email, password });
+  
+  const res = await fetch("/api/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password })
+  });
+
+  const text = await res.text();
+
+  console.log("STATUS:", res.status);
+  console.log("RAW RESPONSE:", text);
+
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
+
+  if (!res.ok) {
+    const message =
+      data?.detail ||
+      data?.message ||
+      (res.status === 401 ? "Invalid email or password" : `Login failed: ${res.status}`);
+
+    throw new Error(message);
+  }
+
+  if (!data?.token) {
+    throw new Error("Login response did not include a token");
+  }
+
+  setToken(data.token);
+  localStorage.setItem("token", data.token);
+  window.location.href = "/dashboard";
+
+  return data;
+},
   async me(){
     const r = await fetch('/api/me', { headers: authHeaders() });
     if(!r.ok) throw new Error("unauthorized");
@@ -369,7 +399,7 @@ function uniqueId(prefix, existing){
   return id;
 }
 function titleFromType(type){
-  return { num: "Numeric", chart: "Chart", table: "Table" }[type] || "Widget";
+  return { num: "Numeric", pct: "Percentage",chart: "Chart", table: "Table" }[type] || "Widget";
 }
 function el(tag, cls, text){
   const e = document.createElement(tag);
@@ -401,9 +431,9 @@ function sampleValue(){ return Math.round(20 + Math.random()*80) + "%"; }
 function sampleSeries(){ return Array.from({length:8}, () => Math.round(20 + Math.random()*80)); }
 function sampleRows(){
   return [
-    { metric: "CPU", value: "45%" },
-    { metric: "Memory", value: "62%" },
-    { metric: "Storage", value: "78%" }
+    { metric: "CPU", value: "999%" },
+    { metric: "Memory", value: "999%" },
+    { metric: "Storage", value: "999%" }
   ];
 }
 
@@ -561,7 +591,7 @@ function openAddWidgetModal(wsId, compId){
   const valueSel = valueField.querySelector("select");
 
   function syncVisibility(){
-    rangeWrap.style.display = (typeSel.value === "num") ? "none" : "block";
+    rangeWrap.style.display = (typeSel.value === "num" || typeSel.value == "pct") ? "none" : "block";
   }
   typeSel.addEventListener("change", syncVisibility);
   syncVisibility();
@@ -587,7 +617,7 @@ function openAddWidgetModal(wsId, compId){
       title: titleFromType(type),
       metric: valueSel.value
     };
-    if(type === "num"){
+    if(type === "num" || type == "pct"){
       w.realtime = true;
       w.value = sampleValue();
     } else {
@@ -640,6 +670,10 @@ function renderWidgetInto(wDiv, w){
     wDiv.appendChild(el("span", "title", (w.title || "Numeric") + rangeLabel(w)));
     wDiv.appendChild(el("span", "value", (w.value !== undefined && w.value !== null) ? w.value : "—"));
     if(badge) wDiv.appendChild(badge);
+  }
+  else if(w.type == "pct"){
+    wDiv.appendChild(el("span", "title", (w.title || "Percent") + rangeLabel(w)));
+    wDiv.appendChild(el("span", "value", (w.value !== undefined && w.value !== null) ? w.value : "—"));
   }
   else if(w.type === "chart"){
     wDiv.appendChild(el("div", "title", (w.title || "Chart") + rangeLabel(w)));
@@ -726,7 +760,7 @@ function renderWorkspace(wsId){
 
     const widgetsDiv = el("div", "widgets");
     (computer.widgets || []).forEach(w => {
-      const wDiv = el("div", "widget" + (w.type === "num" ? " num" : ""));
+      const wDiv = el("div", "widget" + (w.type === "num" || w.type == "pct" ? " num" : ""));
       renderWidgetInto(wDiv, w);
       const rem = el("span", "edit-input delete", "✕");
       rem.title = "Delete";
@@ -877,7 +911,7 @@ async function refreshRealtime(){
       comp.widgets.forEach(w => {
         const lw = lc.widgets.find(x => x.id === w.id);
         if (!lw) return;
-        if (lw.type === "num")   lw.value  = w.value;
+        if (lw.type === "num" || lw.type == "pct")   lw.value  = w.value;
         if (lw.type === "chart") lw.series = w.series;
         if (lw.type === "table") lw.rows   = w.rows;
       });

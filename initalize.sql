@@ -92,9 +92,10 @@ CREATE TABLE ComputerLastHeartbeat(
         ON DELETE CASCADE
 );
 CREATE TABLE Users(
-    UserID INT PRIMARY KEY,
+    UserID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     UserEmail VARCHAR(75),
     UserPassHash VARCHAR(64)
+
 );
 CREATE TABLE ServerWorkspaces(
     workspaceID VARCHAR(75),
@@ -105,8 +106,6 @@ CREATE TABLE ServerWorkspaces(
 CREATE TABLE UserWorkspace(
     workspaceID VARCHAR(75),
     UserID INT,
-    CONSTRAINT fk_userID_Workspaces FOREIGN KEY (UserID) REFERENCES Users(UserID)
-        ON DELETE CASCADE,
-    CONSTRAINT fk_WorkspaceID_UserWorkSpace FOREIGN KEY(workspaceID) REFERENCES ServerWorkspaces(workspaceID)
-        ON DELETE CASCADE
+    CONSTRAINT fk_userID_Workspaces FOREIGN KEY (UserID) REFERENCES Users(UserID) ON DELETE CASCADE,
+    CONSTRAINT fk_WorkspaceID_UserWorkSpace FOREIGN KEY(workspaceID) REFERENCES ServerWorkspaces(workspaceID) ON DELETE CASCADE
 );
