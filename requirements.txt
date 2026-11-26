@@ -4,3 +4,7 @@ pydantic==2.14.4
 pymysql==1.2.4
 requests==2.34.2
 python-dotenv==1.2.4
+uvicorn[standard]
+pyjwt
+bcrypt
+python-multipart

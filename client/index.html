@@ -141,6 +141,7 @@ transition:color .2s,border-color .2s;margin-left:.5rem;}
 </select>
 <button id="addWsBtn">+ New workspace</button>
 <button id="saveLayoutBtn" style="margin-left:auto;">💾 Save layout</button>
+<button id="analyticsBtn">📈 Analytics</button>
 <button class="signout-btn" id="signoutBtn" style="display:none;">Sign out</button>
 </div>
 <div class="workspaces" id="workspaces"></div>
@@ -892,6 +893,9 @@ document.getElementById("saveLayoutBtn").addEventListener("click", async () => {
   const old = btn.textContent;
   btn.textContent = "💾 Saved!";
   setTimeout(() => { btn.textContent = old; }, 1200);
+});
+document.getElementById("analyticsBtn").addEventListener("click", () => {
+  window.open("/analytics", "_blank", "noopener");
 });
 document.getElementById("workspaceSelector").addEventListener("change", e => {
   const newId = e.target.value;

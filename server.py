@@ -46,7 +46,7 @@ dotenv.load_dotenv()
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("heartbeat")
 
-app = fastapi.FastAPI(title="Server Heartbeat API", version="0.0.1")
+app = fastapi.FastAPI(title="Server Heartbeat API", version="0.1.0")
 
 SECRET_KEY = os.environ.get("HB_SECRET", "change-me-to-a-long-random-string")
 ALGORITHM  = "HS256"
@@ -99,8 +99,11 @@ def decryption(payload: str) -> dict:
     nonce, encrypted = raw[:12], raw[12:]
     return json.loads(aesgcm.decrypt(nonce, encrypted, None))
 
+def verify_api_key(cur,key):
+    pass
+
 def check_json(s: dict) -> bool:
-    REQUIRED = ["CompID", "CompName", "CPU_pct", "MEM_use", "MEM_tot",
+    REQUIRED = ["API_key","CompID", "CompName", "CPU_pct", "MEM_use", "MEM_tot",
                 "DSK_use", "DSK_tot", "NET_con", "NET_use", "SYS_ctm", "SYS_tmz"]
     return all(k in s for k in REQUIRED)
 
@@ -234,7 +237,7 @@ def login(body: LoginIn):
     if isinstance(stored_hash, str):
         stored_hash = stored_hash.encode("utf-8")
 
-    if not bcrypt.checkpw(body.password.encode("utf-8"), stored_hash):
+    if not bcrypt.checkpw(body.password.encode("utf-8"), stored_hash): # type: ignore
         raise HTTPException(status_code=401, detail="Invalid email or password")
     return {"token": make_token(user_id)}
 
@@ -444,6 +447,169 @@ def api_computers(user_id: int = Depends(get_current_user)):
     finally:
         conn.close()
 
+def _user_comp_ids(cur, user_id: int):
+    cur.execute(
+        """
+        SELECT sw.workspaceSetup
+        FROM ServerWorkspaces sw
+        JOIN UserWorkspace uw ON uw.workspaceID = sw.workspaceID
+        WHERE uw.UserID = %s
+        """,
+        (user_id,),
+    )
+
+    ids = []
+    seen = set()
+
+    for (setup_raw,) in cur.fetchall():
+        try:
+            setup = json.loads(setup_raw) if isinstance(setup_raw, str) else (setup_raw or {})
+        except Exception:
+            setup = {}
+
+        for comp in setup.get("computers", []):
+            cid = comp.get("id")
+            if cid and cid not in seen:
+                seen.add(cid)
+                ids.append(cid)
+
+    return ids
+
+def _safe_pct(part, total):
+    try:
+        part = float(part)
+        total = float(total)
+        if total == 0:
+            return None
+        return round(part / total * 100, 1)
+    except Exception:
+        return None
+
+@app.get("/api/analytics/heartbeats.csv")
+def analytics_heartbeats_csv(limit: int = 5000, user_id: int = Depends(get_current_user)):
+    import csv
+    import io
+
+    limit = max(100, min(int(limit), 20000))
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        comp_ids = _user_comp_ids(cur, user_id)
+
+        if not comp_ids:
+            return Response(
+                content="CompID,CompName,Metric,SysTime,Value\n",
+                media_type="text/csv",
+                headers={"Content-Disposition": 'attachment; filename="heartbeats.csv"'}
+            )
+
+        ph = ",".join(["%s"] * len(comp_ids))
+
+        # computer names
+        cur.execute(
+            f"SELECT CompID, CompName FROM ComputerName WHERE CompID IN ({ph})",
+            comp_ids
+        )
+        names = {r[0]: r[1] for r in cur.fetchall()}
+
+        # totals for percentage metrics
+        mem_total = {}
+        dsk_total = {}
+
+        try:
+            cur.execute(
+                f"SELECT CompID, TotalMem FROM ComputerMemTotal WHERE CompID IN ({ph})",
+                comp_ids
+            )
+            mem_total = {r[0]: r[1] for r in cur.fetchall()}
+        except Exception:
+            pass
+
+        try:
+            cur.execute(
+                f"SELECT CompID, TotalDsk FROM ComputerDskTotal WHERE CompID IN ({ph})",
+                comp_ids
+            )
+            dsk_total = {r[0]: r[1] for r in cur.fetchall()}
+        except Exception:
+            pass
+
+        rows = []
+
+        sources = [
+            ("ComputerCPUUse", "CPUUse", "CPU"),
+            ("ComputerMemUse", "MemUse", "MEM"),
+            ("ComputerDskUse", "DskUse", "DSK"),
+        ]
+
+        for table, col, label in sources:
+            cur.execute(
+                f"""
+                SELECT CompID, SysTime, {col}
+                FROM {table}
+                WHERE CompID IN ({ph})
+                ORDER BY SysTime DESC
+                LIMIT %s
+                """,
+                (*comp_ids, limit)
+            )
+
+            for comp_id, sys_time, value in cur.fetchall():
+                rows.append([
+                    comp_id,
+                    names.get(comp_id, ""),
+                    label,
+                    sys_time,
+                    value
+                ])
+
+                if label == "MEM":
+                    pct = _safe_pct(value, mem_total.get(comp_id))
+                    if pct is not None:
+                        rows.append([
+                            comp_id,
+                            names.get(comp_id, ""),
+                            "MEM_PCT",
+                            sys_time,
+                            pct
+                        ])
+
+                if label == "DSK":
+                    pct = _safe_pct(value, dsk_total.get(comp_id))
+                    if pct is not None:
+                        rows.append([
+                            comp_id,
+                            names.get(comp_id, ""),
+                            "DSK_PCT",
+                            sys_time,
+                            pct
+                        ])
+
+        rows.sort(key=lambda r: str(r[3]))
+
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["CompID", "CompName", "Metric", "SysTime", "Value"])
+        writer.writerows(rows)
+
+        return Response(
+            content=buf.getvalue(),
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="heartbeats.csv"'}
+        )
+
+    except Exception:
+        log.exception("analytics export failed")
+        raise HTTPException(500, "Failed to export analytics data")
+    finally:
+        conn.close()
+
+
+@app.get("/analytics", response_class=HTMLResponse)
+def analytics_page():
+    from AnalyticsHTML import ANALYTICS_HTML
+    return ANALYTICS_HTML
 
 if __name__ == "__main__":
     import uvicorn

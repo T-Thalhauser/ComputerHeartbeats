@@ -6,12 +6,14 @@ dotenv.load_dotenv()
 COMPUTER_ID = os.getenv("computer_id","NULL")
 COMPUTER_NAME = socket.gethostname()
 SECONDS_SLEEP = 30
+API_KEY = os.getenv("API_key")
 API_base = os.getenv("api_url",'')
 def get_systring():
     mem = psutil.virtual_memory()
     dsk = psutil.disk_usage("/System/Volumes/Data")
     net = psutil.net_if_stats()
     return {
+        "API_key":API_KEY,
         "CompID":COMPUTER_ID,
         "CompName":COMPUTER_NAME,
         "CPU_pct":round(psutil.cpu_percent(),4),

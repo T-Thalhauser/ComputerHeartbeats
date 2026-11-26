@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS ComputerDskUse;
 DROP TABLE IF EXISTS ComputerNetConnection;
 DROP TABLE IF EXISTS ComputerLastHeartbeat;
 DROP TABLE IF EXISTS ServerWorkspaces;
+DROP TABLE IF EXISTS API_Keys;
 DROP TABLE IF EXISTS Users;
 DROP TABLE IF EXISTS ComputerName;
 
@@ -108,4 +109,10 @@ CREATE TABLE UserWorkspace(
     UserID INT,
     CONSTRAINT fk_userID_Workspaces FOREIGN KEY (UserID) REFERENCES Users(UserID) ON DELETE CASCADE,
     CONSTRAINT fk_WorkspaceID_UserWorkSpace FOREIGN KEY(workspaceID) REFERENCES ServerWorkspaces(workspaceID) ON DELETE CASCADE
+);
+CREATE TABLE API_Keys(
+    KeyHash VARCHAR (70) PRIMARY KEY,
+    OwnerUserID INT,
+    Active BOOL,
+    FOREIGN KEY (OwnerUserID) REFERENCES Users(UserID) ON DELETE CASCADE
 );

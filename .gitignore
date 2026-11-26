@@ -1,3 +1,4 @@
 .env
-secret.key
+*.key
 *.mysql-notebook
+Dockerfile.*
