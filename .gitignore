@@ -2,3 +2,4 @@
 *.key
 *.mysql-notebook
 Dockerfile.*
+docker-compose.yml
