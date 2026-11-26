@@ -1,714 +1,1215 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Heartbeat Dashboard</title>
-<style>
-:root{
---bg:#0f0f0f; --bg-card:#1a1a1a; --text:#eaeaea; --muted:#777;
---accent:#00d4aa; --accent-hover:#00f5c4; --border:#2a2a2a; --radius:8px;
-}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,sans-serif;
-background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;}
-.container{width:100%;max-width:1200px;padding:1rem;}
-header{text-align:center;margin-bottom:1rem;}
-header h1{margin:0;font-size:2rem;background:linear-gradient(135deg,var(--accent),#00ffcc);
--webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-header p{color:var(--muted);margin-top:.5rem;}
-.toolbar{margin-bottom:1rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;}
-.toolbar button{background:var(--accent);color:#000;border:none;border-radius:var(--radius);
-padding:.5rem 1rem;font-size:.9rem;cursor:pointer;transition:background .2s;}
-.toolbar button:hover{background:var(--accent-hover);}
-.workspace-selector{margin-right:1rem;padding:.4rem .6rem;border:none;border-radius:var(--radius);
-background:#222;color:#fff;font-size:.9rem;cursor:pointer;appearance:none;
-background-image:url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23fff'%3e%3cpath d='M7.24.28l5.43 6.72L10.71 2.86 2.25 9.24z'/%3e%3c/svg%3e");
-background-repeat:no-repeat;background-position:right 12px center;padding-right:2rem;}
-.workspace-selector:focus{outline:none;border-color:var(--accent);}
-.workspaces{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));}
-.workspace{background:var(--bg-card);border-radius:var(--radius);padding:1.5rem;
-box-shadow:0 4px 12px rgba(0,0,0,.3);transition:transform .2s ease,box-shadow .2s ease;}
-.workspace:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.4);}
-.workspace h2{margin:0 0 .5rem 0;font-size:1.2rem;color:#fff;position:relative;}
-.rename-input{position:absolute;top:0;right:0;width:24px;height:24px;background:#e53935;color:#fff;
-border-radius:50%;text-align:center;line-height:24px;font-size:.8rem;cursor:pointer;font-weight:bold;display:block !important;}
-.computer{background:#222;border-radius:var(--radius);padding:1rem;margin-bottom:.75rem;transition:box-shadow .2s;}
-.computer:hover{box-shadow:0 2px 6px rgba(0,0,0,.3);}
-.computer h3{margin:0 0 .4rem 0;font-size:1rem;color:#fff;position:relative;}
-.widgets{display:grid;gap:.6rem;}
-.widget{background:#333;border-radius:var(--radius);padding:.8rem;display:flex;align-items:center;
-justify-content:space-between;gap:.5rem;transition:background .2s,transform .1s;user-select:none;}
-.widget:hover{background:#3a3a3a;transform:translateX(3px);}
-.widget .title{font-size:.8rem;color:var(--muted);}
-.widget .value{font-size:1.2rem;font-weight:600;color:var(--accent);}
-.widget.num .title{flex:1;text-align:right;}
-.widget.num .value{text-align:left;}
-.chart-widget{position:relative;width:120px;height:60px;flex-shrink:0;}
-.chart-widget canvas{width:100%;height:100%;}
-.widget table{width:100%;border-collapse:collapse;}
-.widget th,.widget td{padding:.2rem .4rem;border:1px solid var(--border);color:var(--muted);font-size:.75rem;}
-.realtime-badge{font-size:.65rem;color:#000;background:var(--accent);border-radius:10px;
-padding:.1rem .45rem;font-weight:600;flex-shrink:0;letter-spacing:.02em;}
-.edit-input.delete{width:18px;height:18px;line-height:18px;font-size:.7rem;display:none;
-background:#e53935;color:#fff;border-radius:50%;text-align:center;cursor:pointer;flex-shrink:0;}
-.edit-mode .edit-input.delete{display:block;}
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:9999;}
-.modal{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
-padding:1.25rem;width:340px;max-width:92vw;max-height:92vh;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.5);}
-.modal h3{margin:0 0 1rem;font-size:1.1rem;color:#fff;}
-.modal .field{margin-bottom:.75rem;}
-.modal label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:.25rem;}
-.modal select{width:100%;padding:.45rem .5rem;background:#222;color:#fff;border:1px solid var(--border);
-border-radius:var(--radius);font-size:.9rem;box-sizing:border-box;cursor:pointer;}
-.modal .actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem;}
-.modal .actions button{padding:.45rem .9rem;border:none;border-radius:var(--radius);cursor:pointer;font-size:.9rem;}
-.modal .actions .primary{background:var(--accent);color:#000;}
-.modal .actions .ghost{background:#333;color:#fff;}
-.rt-row{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--text);margin-top:.5rem;}
-.rt-row input{width:auto;cursor:pointer;}
-.calendar{background:#1e1e1e;border:1px solid var(--border);border-radius:var(--radius);padding:.6rem;}
-.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;}
-.cal-label{font-size:.85rem;color:#fff;font-weight:600;}
-.cal-nav{background:#333;color:#fff;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:1rem;line-height:1;}
-.cal-nav:hover{background:var(--accent);color:#000;}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
-.cal-dow{font-size:.65rem;color:var(--muted);text-align:center;padding:.15rem 0;}
-.cal-day{min-height:32px;display:flex;align-items:center;justify-content:center;font-size:.75rem;
-border-radius:6px;cursor:pointer;background:#2f2f2f;color:var(--text);user-select:none;}
-.cal-day:hover{background:#3a3a3a;}
-.cal-blank{min-height:32px;}
-.cal-day.no-data{background:#141414;color:#5a5a5a;}
-.cal-day.no-data:hover{background:#1c1c1c;}
-.cal-day.in-range{background:rgba(0,212,170,.22);}
-.cal-day.no-data.in-range{background:#1a1a1a;box-shadow:inset 0 0 0 1px rgba(0,212,170,.45);}
-.cal-day.is-start,.cal-day.is-end{background:var(--accent);color:#000;font-weight:700;}
-.cal-legend{display:flex;gap:.9rem;align-items:center;margin-top:.55rem;font-size:.7rem;color:var(--muted);flex-wrap:wrap;}
-.legend-swatch{width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:.3rem;vertical-align:middle;}
-.legend-swatch.has{background:#2f2f2f;}
-.legend-swatch.no{background:#141414;}
-@media(max-width:480px){.workspace{padding:1rem;}.computer{padding:.8rem;}.widget{padding:.5rem;}.widget .value{font-size:1rem;}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heartbeat Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --bg-card: #1a1a1a;
+      --text: #eaeaea;
+      --muted: #777;
+      --accent: #00d4aa;
+      --accent-hover: #00f5c4;
+      --border: #2a2a2a;
+      --radius: 8px;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      padding: 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 2rem;
+      background: linear-gradient(135deg, var(--accent), #00ffcc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: .5rem;
+    }
+
+    .toolbar {
+      margin-bottom: 1rem;
+      display: flex;
+      gap: .5rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .toolbar button {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: var(--radius);
+      padding: .5rem 1rem;
+      font-size: .9rem;
+      cursor: pointer;
+      transition: background .2s;
+    }
+
+    .toolbar button:hover {
+      background: var(--accent-hover);
+    }
+
+    .workspace-selector {
+      margin-right: 1rem;
+      padding: .4rem .6rem;
+      border: none;
+      border-radius: var(--radius);
+      background: #222;
+      color: #fff;
+      font-size: .9rem;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23fff'%3e%3cpath d='M7.24.28l5.43 6.72L10.71 2.86 2.25 9.24z'/%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 2rem;
+    }
+
+    .workspace-selector:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .workspaces {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    }
+
+    .workspace {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .workspace:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, .4);
+    }
+
+    .workspace h2 {
+      margin: 0 0 .5rem 0;
+      font-size: 1.2rem;
+      color: #fff;
+      position: relative;
+    }
+
+    .rename-input {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 24px;
+      height: 24px;
+      background: #e53935;
+      color: #fff;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 24px;
+      font-size: .8rem;
+      cursor: pointer;
+      font-weight: bold;
+      display: block !important;
+    }
+
+    .computer {
+      background: #222;
+      border-radius: var(--radius);
+      padding: 1rem;
+      margin-bottom: .75rem;
+      transition: box-shadow .2s;
+    }
+
+    .computer:hover {
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
+    }
+
+    .computer h3 {
+      margin: 0 0 .4rem 0;
+      font-size: 1rem;
+      color: #fff;
+      position: relative;
+    }
+
+    .widgets {
+      display: grid;
+      gap: .6rem;
+    }
+
+    .widget {
+      background: #333;
+      border-radius: var(--radius);
+      padding: .8rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      transition: background .2s, transform .1s;
+      user-select: none;
+    }
+
+    .widget:hover {
+      background: #3a3a3a;
+      transform: translateX(3px);
+    }
+
+    .widget .title {
+      font-size: .8rem;
+      color: var(--muted);
+    }
+
+    .widget .value {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .widget.num .title {
+      flex: 1;
+      text-align: right;
+    }
+
+    .widget.num .value {
+      text-align: left;
+    }
+
+    .chart-widget {
+      position: relative;
+      width: 120px;
+      height: 60px;
+      flex-shrink: 0;
+    }
+
+    .chart-widget canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    .widget table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .widget th,
+    .widget td {
+      padding: .2rem .4rem;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: .75rem;
+    }
+
+    .realtime-badge {
+      font-size: .65rem;
+      color: #000;
+      background: var(--accent);
+      border-radius: 10px;
+      padding: .1rem .45rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      letter-spacing: .02em;
+    }
+
+    .edit-input.delete {
+      width: 18px;
+      height: 18px;
+      line-height: 18px;
+      font-size: .7rem;
+      display: none;
+      background: #e53935;
+      color: #fff;
+      border-radius: 50%;
+      text-align: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .edit-mode .edit-input.delete {
+      display: block;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      width: 340px;
+      max-width: 92vw;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+    }
+
+    .modal h3 {
+      margin: 0 0 1rem;
+      font-size: 1.1rem;
+      color: #fff;
+    }
+
+    .modal .field {
+      margin-bottom: .75rem;
+    }
+
+    .modal label {
+      display: block;
+      font-size: .8rem;
+      color: var(--muted);
+      margin-bottom: .25rem;
+    }
+
+    .modal select {
+      width: 100%;
+      padding: .45rem .5rem;
+      background: #222;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: .9rem;
+      box-sizing: border-box;
+      cursor: pointer;
+    }
+
+    .modal .actions {
+      display: flex;
+      gap: .5rem;
+      justify-content: flex-end;
+      margin-top: 1rem;
+    }
+
+    .modal .actions button {
+      padding: .45rem .9rem;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: .9rem;
+    }
+
+    .modal .actions .primary {
+      background: var(--accent);
+      color: #000;
+    }
+
+    .modal .actions .ghost {
+      background: #333;
+      color: #fff;
+    }
+
+    .rt-row {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      font-size: .85rem;
+      color: var(--text);
+      margin-top: .5rem;
+    }
+
+    .rt-row input {
+      width: auto;
+      cursor: pointer;
+    }
+
+    .calendar {
+      background: #1e1e1e;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: .6rem;
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: .5rem;
+    }
+
+    .cal-label {
+      font-size: .85rem;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .cal-nav {
+      background: #333;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .cal-nav:hover {
+      background: var(--accent);
+      color: #000;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+    }
+
+    .cal-dow {
+      font-size: .65rem;
+      color: var(--muted);
+      text-align: center;
+      padding: .15rem 0;
+    }
+
+    .cal-day {
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #2f2f2f;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .cal-day:hover {
+      background: #3a3a3a;
+    }
+
+    .cal-blank {
+      min-height: 32px;
+    }
+
+    .cal-day.no-data {
+      background: #141414;
+      color: #5a5a5a;
+    }
+
+    .cal-day.no-data:hover {
+      background: #1c1c1c;
+    }
+
+    .cal-day.in-range {
+      background: rgba(0, 212, 170, .22);
+    }
+
+    .cal-day.no-data.in-range {
+      background: #1a1a1a;
+      box-shadow: inset 0 0 0 1px rgba(0, 212, 170, .45);
+    }
+
+    .cal-day.is-start,
+    .cal-day.is-end {
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+    }
+
+    .cal-legend {
+      display: flex;
+      gap: .9rem;
+      align-items: center;
+      margin-top: .55rem;
+      font-size: .7rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: .3rem;
+      vertical-align: middle;
+    }
+
+    .legend-swatch.has {
+      background: #2f2f2f;
+    }
+
+    .legend-swatch.no {
+      background: #141414;
+    }
+
+    @media(max-width:480px) {
+      .workspace {
+        padding: 1rem;
+      }
+
+      .computer {
+        padding: .8rem;
+      }
+
+      .widget {
+        padding: .5rem;
+      }
+
+      .widget .value {
+        font-size: 1rem;
+      }
+    }
+
+    /* ── computer id editor ── */
+    .comp-id-row {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      margin: 0 0 .5rem 0;
+    }
+
+    .comp-id-row label {
+      font-size: .68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      min-width: 18px;
+      flex-shrink: 0;
+    }
+
+    .comp-id-input {
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: .8rem;
+      padding: .25rem .5rem;
+      border: 1px dashed #444;
+      border-radius: 4px;
+      background: #111;
+      color: var(--text);
+      width: 100%;
+      box-sizing: border-box;
+      transition: border-color .2s;
+    }
+
+    .comp-id-input:focus {
+      border-color: var(--accent);
+      border-style: solid;
+      outline: none;
+    }
+
+    .comp-id-input.id-valid {
+      border-color: #4caf50;
+      border-style: solid;
+    }
+
+    .comp-id-input.id-invalid {
+      border-color: #e53935;
+      border-style: solid;
+    }
+  </style>
 </head>
+
 <body>
-<header>
-<h1>Heartbeat Dashboard</h1>
-<p>Editable workspaces &amp; computers • Typed widgets • Calendar date ranges</p>
-</header>
-<div class="toolbar">
-<button id="editToggle">🖊️ Edit mode OFF</button>
-<select class="workspace-selector" id="workspaceSelector">
-<option value="">— Select workspace —</option>
-</select>
-<button id="addWsBtn">+ New workspace</button>
-<button id="saveLayoutBtn" style="margin-left:auto;">💾 Save layout</button>
-</div>
-<div class="workspaces" id="workspaces"></div>
+  <header>
+    <h1>Heartbeat Dashboard</h1>
+    <p>Editable workspaces &amp; computers • Typed widgets • Calendar date ranges</p>
+  </header>
+  <div class="toolbar">
+    <button id="editToggle">🖊️ Edit mode OFF</button>
+    <select class="workspace-selector" id="workspaceSelector">
+      <option value="">— Select workspace —</option>
+    </select>
+    <button id="addWsBtn">+ New workspace</button>
+    <button id="saveLayoutBtn" style="margin-left:auto;">💾 Save layout</button>
+  </div>
+  <div class="workspaces" id="workspaces"></div>
 
-<script>
-/* ============================ CONFIG ============================ */
-const WIDGET_VALUES = [
-  { id: "cpu", label: "CPU" },
-  { id: "mem", label: "Memory" },
-  { id: "dsk", label: "Storage" },
-  { id: "net", label: "Network" }
-];
-const WIDGET_TYPES = [
-  { id: "num",   label: "Numeric" },
-  { id: "chart", label: "Chart" },
-  { id: "table", label: "Table" }
-];
-const STORAGE_KEY = "heartbeatLayout";  // offline fallback cache only
+  <script>
+    /* ============================ CONFIG ============================ */
+    const WIDGET_VALUES = [
+      { id: "cpu", label: "CPU" },
+      { id: "mem", label: "Memory" },
+      { id: "dsk", label: "Storage" },
+      { id: "net", label: "Network" }
+    ];
+    const WIDGET_TYPES = [
+      { id: "num", label: "Numeric" },
+      { id: "chart", label: "Chart" },
+      { id: "table", label: "Table" }
+    ];
+    const STORAGE_KEY = "heartbeatLayout";  // offline fallback cache only
 
-/* ============================ DATE HELPERS ============================ */
-function pad(n){ return String(n).padStart(2, "0"); }
-function todayStr(){
-  const t = new Date();
-  return t.getFullYear() + "-" + pad(t.getMonth()+1) + "-" + pad(t.getDate());
-}
-function daysAgoStr(n){
-  const t = new Date(); t.setDate(t.getDate() - n);
-  return t.getFullYear() + "-" + pad(t.getMonth()+1) + "-" + pad(t.getDate());
-}
-function fmtDate(ds){
-  if(!ds) return "—";
-  const d = new Date(ds + "T00:00:00");
-  return d.toLocaleDateString("default", { month: "short", day: "numeric" });
-}
-/* Past/today selectable, future not. Wire to a real endpoint later if needed. */
-function hasData(dateStr){
-  const today = new Date(); today.setHours(0,0,0,0);
-  const d = new Date(dateStr + "T00:00:00");
-  return d <= today;
-}
-
-/* ============================ DEFAULT LAYOUT ============================ */
-const DEFAULT_LAYOUT = {
-  ws1: { name: "Production", computers: [
-    { id: "c1", name: "Server-A", widgets: [
-      { id: "w1", type: "num",   title: "CPU",    metric: "cpu", value: "45%", realtime: true },
-      { id: "w2", type: "num",   title: "Memory", metric: "mem", value: "62%", realtime: true },
-      { id: "w3", type: "chart", title: "CPU",    metric: "cpu", start: daysAgoStr(14), end: "realtime", realtime: true,
-        series: [40,55,62,70,78,82,75,88] }
-    ]},
-    { id: "c2", name: "Server-B", widgets: [] }
-  ]},
-  ws2: { name: "Staging", computers: [] }
-};
-
-/* ============================ DATA LAYER (API) ============================ */
-function clone(o){ return JSON.parse(JSON.stringify(o)); }
-
-const API = {
-  async loadAll(){
-    const r = await fetch('/api/workspaces');
-    if(!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.json();
-  },
-  async loadOne(id){
-    const r = await fetch('/api/workspaces/' + encodeURIComponent(id));
-    if(!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.json();
-  },
-  async create(id, name){
-    const r = await fetch('/api/workspaces', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({id, name, computers: []})
-    });
-    if(!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.json();
-  },
-  async save(id, layout){
-    const r = await fetch('/api/workspaces/' + encodeURIComponent(id), {
-      method:'PUT', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify(layout)
-    });
-    if(!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.json();
-  },
-  async remove(id){
-    const r = await fetch('/api/workspaces/' + encodeURIComponent(id), {method:'DELETE'});
-    if(!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.json();
-  }
-};
-
-async function loadLayout(){
-  try {
-    const data = await API.loadAll();
-    if (data && typeof data === 'object') return data;
-  } catch(e){
-    console.warn('API unavailable, using local fallback –', e);
-  }
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) { const o = JSON.parse(stored); if (o && typeof o === 'object') return o; }
-  } catch(_){}
-  return clone(DEFAULT_LAYOUT);
-}
-
-async function saveWorkspace(id){
-  const layout = workspaces[id];
-  if (!layout) return;
-  try { await API.save(id, layout); }
-  catch(e){ console.warn('Failed to save workspace', id, e); }
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(workspaces)); } catch(_){}
-}
-
-/* ============================ STATE ============================ */
-let workspaces = {};
-let currentWsId = null;
-let editMode = false;
-
-/* ============================ HELPERS ============================ */
-function uniqueId(prefix, existing){
-  let n = 1, id;
-  do { id = prefix + n; n++; } while(existing.includes(id));
-  return id;
-}
-function titleFromType(type){
-  return { num: "Numeric", chart: "Chart", table: "Table" }[type] || "Widget";
-}
-function el(tag, cls, text){
-  const e = document.createElement(tag);
-  if(cls) e.className = cls;
-  if(text !== undefined) e.textContent = text;
-  return e;
-}
-function makePencil(title, onClick){
-  const s = el("span", "rename-input", "✎");
-  s.title = title;
-  s.addEventListener("click", e => { e.stopPropagation(); onClick(); });
-  return s;
-}
-function labelFor(id){
-  const v = WIDGET_VALUES.find(x => x.id === id);
-  return v ? v.label : (id || "—");
-}
-function rangeLabel(w){
-  const m = labelFor(w.metric);
-  if(w.type === "num") return "  ·  " + m;
-  const s = w.start ? fmtDate(w.start) : "—";
-  const e = (w.end === "realtime") ? "now" : (w.end ? fmtDate(w.end) : "—");
-  return "  ·  " + m + "  " + s + " → " + e;
-}
-function realtimeBadge(){ return el("span", "realtime-badge", "realtime"); }
-
-/* Placeholder values so a freshly-added widget renders before the next refresh. */
-function sampleValue(){ return Math.round(20 + Math.random()*80) + "%"; }
-function sampleSeries(){ return Array.from({length:8}, () => Math.round(20 + Math.random()*80)); }
-function sampleRows(){
-  return [
-    { metric: "CPU", value: "45%" },
-    { metric: "Memory", value: "62%" },
-    { metric: "Storage", value: "78%" }
-  ];
-}
-
-function askForName(){
-  return new Promise(resolve => {
-    if(window.prompt){
-      const name = window.prompt("Enter a name for the new workspace:");
-      resolve(name !== null && name.trim() ? name.trim() : null);
-      return;
+    /* ============================ DATE HELPERS ============================ */
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function todayStr() {
+      const t = new Date();
+      return t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
     }
-    const modal = document.createElement("div");
-    modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:9999;";
-    const inp = document.createElement("input");
-    inp.style.cssText = "padding:.5rem 1rem;font-size:1rem;width:200px;";
-    const ok = document.createElement("button");
-    ok.textContent = "OK";
-    ok.style.cssText = "margin-left:1rem;padding:.5rem 1rem;font-size:1rem;";
-    modal.appendChild(inp); modal.appendChild(ok);
-    document.body.appendChild(modal);
-    inp.focus();
-    const done = v => { document.body.removeChild(modal); resolve(v); };
-    ok.onclick = () => done(inp.value.trim() || null);
-    inp.onkeydown = e => {
-      if(e.key === "Enter") done(inp.value.trim() || null);
-      if(e.key === "Escape") done(null);
+    function daysAgoStr(n) {
+      const t = new Date(); t.setDate(t.getDate() - n);
+      return t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
+    }
+    function fmtDate(ds) {
+      if (!ds) return "—";
+      const d = new Date(ds + "T00:00:00");
+      return d.toLocaleDateString("default", { month: "short", day: "numeric" });
+    }
+    /* Past/today selectable, future not. Wire to a real endpoint later if needed. */
+    function hasData(dateStr) {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const d = new Date(dateStr + "T00:00:00");
+      return d <= today;
+    }
+
+    /* ============================ DEFAULT LAYOUT ============================ */
+    const DEFAULT_LAYOUT = {
+      ws1: {
+        name: "Production", computers: [
+          {
+            id: "c1", name: "Server-A", widgets: [
+              { id: "w1", type: "num", title: "CPU", metric: "cpu", value: "45%", realtime: true },
+              { id: "w2", type: "num", title: "Memory", metric: "mem", value: "62%", realtime: true },
+              {
+                id: "w3", type: "chart", title: "CPU", metric: "cpu", start: daysAgoStr(14), end: "realtime", realtime: true,
+                series: [40, 55, 62, 70, 78, 82, 75, 88]
+              }
+            ]
+          },
+          { id: "c2", name: "Server-B", widgets: [] }
+        ]
+      },
+      ws2: { name: "Staging", computers: [] }
     };
-  });
-}
 
-/* ============================ MUTATIONS ============================ */
-async function addWorkspace(name){
-  const newId = uniqueId("ws", Object.keys(workspaces));
-  workspaces[newId] = { name, computers: [] };
-  try { await API.create(newId, name); }
-  catch(e){ console.warn('Failed to create workspace', newId, e); }
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(workspaces)); } catch(_){}
-  populateSelector();
-  selectWorkspace(newId);
-}
-async function deleteWidget(wsId, compId, wid){
-  const ws = workspaces[wsId]; if(!ws) return;
-  const comp = ws.computers.find(c => c.id === compId); if(!comp) return;
-  comp.widgets = comp.widgets.filter(w => w.id !== wid);
-  await saveWorkspace(wsId);
-  renderWorkspace(wsId);
-}
+    /* ============================ DATA LAYER (API) ============================ */
+    function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
-/* ============================ CALENDAR (range picker) ============================ */
-function createCalendar(opts){
-  const cal = el("div", "calendar");
-  const now = new Date();
-  let viewYear = now.getFullYear(), viewMonth = now.getMonth();
-  let start = null, end = null;
-
-  const header = el("div", "cal-header");
-  const prevBtn = el("button", "cal-nav", "‹");
-  const label = el("div", "cal-label");
-  const nextBtn = el("button", "cal-nav", "›");
-  header.appendChild(prevBtn); header.appendChild(label); header.appendChild(nextBtn);
-
-  const grid = el("div", "cal-grid");
-  ["S","M","T","W","T","F","S"].forEach(d => grid.appendChild(el("div","cal-dow",d)));
-
-  function dstr(y,m,d){ return y + "-" + pad(m+1) + "-" + pad(d); }
-
-  function render(){
-    while(grid.children.length > 7) grid.removeChild(grid.lastChild);
-    label.textContent = new Date(viewYear, viewMonth, 1)
-      .toLocaleString("default", { month: "long", year: "numeric" });
-    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
-    const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
-    for(let i=0;i<firstDay;i++) grid.appendChild(el("div","cal-blank"));
-    for(let d=1; d<=daysInMonth; d++){
-      const ds = dstr(viewYear, viewMonth, d);
-      const cell = el("div", "cal-day", d);
-      if(!(opts.hasData ? opts.hasData(ds) : true)) cell.classList.add("no-data");
-      if(start && end && ds > start && ds < end) cell.classList.add("in-range");
-      if(ds === start) cell.classList.add("is-start");
-      if(ds === end)   cell.classList.add("is-end");
-      cell.addEventListener("click", () => pick(ds));
-      grid.appendChild(cell);
-    }
-  }
-  function pick(ds){
-    if(!start || (start && end)){ start = ds; end = null; }
-    else if(ds < start){ start = ds; }
-    else { end = ds; }
-    render();
-    if(opts.onChange) opts.onChange({ start, end });
-  }
-  prevBtn.addEventListener("click", () => { viewMonth--; if(viewMonth<0){viewMonth=11;viewYear--;} render(); });
-  nextBtn.addEventListener("click", () => { viewMonth++; if(viewMonth>11){viewMonth=0;viewYear++;} render(); });
-
-  cal.appendChild(header);
-  cal.appendChild(grid);
-  render();
-  return { el: cal, getRange: () => ({ start, end }) };
-}
-
-/* ============================ ADD-WIDGET DIALOG ============================ */
-function field(label, control){
-  const f = el("div", "field");
-  f.appendChild(el("label", null, label));
-  f.appendChild(control);
-  return f;
-}
-function makeSelect(options, selected){
-  const s = document.createElement("select");
-  options.forEach(o => {
-    const opt = document.createElement("option");
-    opt.value = o.id; opt.textContent = o.label;
-    if(o.id === selected) opt.selected = true;
-    s.appendChild(opt);
-  });
-  return s;
-}
-
-function openAddWidgetModal(wsId, compId){
-  const comp = workspaces[wsId].computers.find(c => c.id === compId);
-  if(!comp) return;
-
-  const overlay = el("div", "modal-overlay");
-  const modal = el("div", "modal");
-  modal.appendChild(el("h3", null, "Add widget"));
-
-  const typeField  = field("Type",  makeSelect(WIDGET_TYPES, "num"));
-  const valueField = field("Value", makeSelect(WIDGET_VALUES, "cpu"));
-  modal.appendChild(typeField);
-  modal.appendChild(valueField);
-
-  const rangeWrap = el("div", "range-wrap");
-  rangeWrap.appendChild(el("label", null, "Date range"));
-  const cal = createCalendar({ hasData: hasData });
-  rangeWrap.appendChild(cal.el);
-
-  const legend = el("div", "cal-legend");
-  const l1 = el("span"); l1.innerHTML = '<span class="legend-swatch has"></span>has data';
-  const l2 = el("span"); l2.innerHTML = '<span class="legend-swatch no"></span>no data (selectable)';
-  legend.appendChild(l1); legend.appendChild(l2);
-  rangeWrap.appendChild(legend);
-
-  const rtRow = el("div", "rt-row");
-  const rtCheck = document.createElement("input");
-  rtCheck.type = "checkbox"; rtCheck.checked = true;
-  rtRow.appendChild(rtCheck);
-  rtRow.appendChild(el("span", null, "End is Realtime (updates periodically)"));
-  rangeWrap.appendChild(rtRow);
-
-  modal.appendChild(rangeWrap);
-
-  const typeSel  = typeField.querySelector("select");
-  const valueSel = valueField.querySelector("select");
-
-  function syncVisibility(){
-    rangeWrap.style.display = (typeSel.value === "num") ? "none" : "block";
-  }
-  typeSel.addEventListener("change", syncVisibility);
-  syncVisibility();
-
-  const actions = el("div", "actions");
-  const cancel = el("button", "ghost", "Cancel");
-  const add    = el("button", "primary", "Add");
-  actions.appendChild(cancel); actions.appendChild(add);
-  modal.appendChild(actions);
-
-  overlay.appendChild(modal);
-  document.body.appendChild(overlay);
-
-  function close(){ document.body.removeChild(overlay); }
-  cancel.onclick = close;
-  overlay.addEventListener("click", e => { if(e.target === overlay) close(); });
-
-  add.onclick = async () => {
-    const type = typeSel.value;
-    const w = {
-      id: uniqueId("w", comp.widgets.map(x => x.id)),
-      type,
-      title: titleFromType(type),
-      metric: valueSel.value
+    const API = {
+      async loadAll() {
+        const r = await fetch('/api/workspaces');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      },
+      async loadOne(id) {
+        const r = await fetch('/api/workspaces/' + encodeURIComponent(id));
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      },
+      async create(id, name) {
+        const r = await fetch('/api/workspaces', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, name, computers: [] })
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      },
+      async save(id, layout) {
+        const r = await fetch('/api/workspaces/' + encodeURIComponent(id), {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(layout)
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      },
+      async remove(id) {
+        const r = await fetch('/api/workspaces/' + encodeURIComponent(id), { method: 'DELETE' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      }
     };
-    if(type === "num"){
-      w.realtime = true;
-      w.value = sampleValue();
-    } else {
-      const range = cal.getRange();
-      const realtime = rtCheck.checked;
-      w.start = range.start || todayStr();
-      w.end   = realtime ? "realtime" : (range.end || range.start || todayStr());
-      w.realtime = realtime;
-      if(type === "chart") w.series = sampleSeries();
-      if(type === "table") w.rows   = sampleRows();
+
+    async function loadLayout() {
+      try {
+        const data = await API.loadAll();
+        if (data && typeof data === 'object') return data;
+      } catch (e) {
+        console.warn('API unavailable, using local fallback –', e);
+      }
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) { const o = JSON.parse(stored); if (o && typeof o === 'object') return o; }
+      } catch (_) { }
+      return clone(DEFAULT_LAYOUT);
     }
-    comp.widgets.push(w);
-    await saveWorkspace(wsId);
-    close();
-    renderWorkspace(wsId);
-  };
-}
 
-/* ============================ RENDER ============================ */
-function drawChart(canvas, w){
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
-  ctx.clearRect(0, 0, W, H);
-  const series = (w.series && w.series.length) ? w.series : [50];
-  const max = Math.max.apply(null, series.concat([1]));
-  const n = series.length, gap = 4;
-  const barW = (W - gap*(n+1)) / n;
-  ctx.fillStyle = "#00d4aa";
-  series.forEach((v, i) => {
-    const h = Math.max(2, (v/max) * (H - 6));
-    const x = gap + i*(barW+gap);
-    ctx.fillRect(x, H - h, barW, h);
-  });
-}
-function buildTable(w){
-  const table = document.createElement("table");
-  const rows = (w.rows && w.rows.length) ? w.rows : [{ metric: "—", value: "—" }];
-  rows.forEach(r => {
-    const tr = document.createElement("tr");
-    tr.appendChild(el("td", null, r.metric || "—"));
-    tr.appendChild(el("td", null, r.value || "—"));
-    table.appendChild(tr);
-  });
-  return table;
-}
+    async function saveWorkspace(id) {
+      const layout = workspaces[id];
+      if (!layout) return;
+      try { await API.save(id, layout); }
+      catch (e) { console.warn('Failed to save workspace', id, e); }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(workspaces)); } catch (_) { }
+    }
 
-function renderWidgetInto(wDiv, w){
-  const badge = w.realtime ? realtimeBadge() : null;
-  if(w.type === "num"){
-    wDiv.appendChild(el("span", "title", (w.title || "Numeric") + rangeLabel(w)));
-    wDiv.appendChild(el("span", "value", (w.value !== undefined && w.value !== null) ? w.value : "—"));
-    if(badge) wDiv.appendChild(badge);
-  }
-  else if(w.type === "chart"){
-    wDiv.appendChild(el("div", "title", (w.title || "Chart") + rangeLabel(w)));
-    const cw = el("div", "chart-widget");
-    const canvas = document.createElement("canvas");
-    canvas.width = 120; canvas.height = 60;
-    cw.appendChild(canvas);
-    wDiv.appendChild(cw);
-    if(badge) wDiv.appendChild(badge);
-    drawChart(canvas, w);
-  }
-  else if(w.type === "table"){
-    wDiv.appendChild(el("div", "title", (w.title || "Table") + rangeLabel(w)));
-    wDiv.appendChild(buildTable(w));
-    if(badge) wDiv.appendChild(badge);
-  }
-  else {
-    wDiv.textContent = JSON.stringify(w);
-  }
-}
+    /* ============================ STATE ============================ */
+    let workspaces = {};
+    let currentWsId = null;
+    let editMode = false;
 
-function renderWorkspace(wsId){
-  if(!wsId) return;
-  const ws = workspaces[wsId]; if(!ws) return;
-  const container = document.getElementById("workspaces");
-  container.innerHTML = "";
+    /* ============================ HELPERS ============================ */
+    function uniqueId(prefix, existing) {
+      let n = 1, id;
+      do { id = prefix + n; n++; } while (existing.includes(id));
+      return id;
+    }
+    function titleFromType(type) {
+      return { num: "Numeric", chart: "Chart", table: "Table" }[type] || "Widget";
+    }
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
+    function makePencil(title, onClick) {
+      const s = el("span", "rename-input", "✎");
+      s.title = title;
+      s.addEventListener("click", e => { e.stopPropagation(); onClick(); });
+      return s;
+    }
+    function labelFor(id) {
+      const v = WIDGET_VALUES.find(x => x.id === id);
+      return v ? v.label : (id || "—");
+    }
+    function rangeLabel(w) {
+      const m = labelFor(w.metric);
+      if (w.type === "num") return "  ·  " + m;
+      const s = w.start ? fmtDate(w.start) : "—";
+      const e = (w.end === "realtime") ? "now" : (w.end ? fmtDate(w.end) : "—");
+      return "  ·  " + m + "  " + s + " → " + e;
+    }
+    function realtimeBadge() { return el("span", "realtime-badge", "realtime"); }
 
-  const wsDiv = el("div", "workspace");
-  const h2 = el("h2");
-  h2.appendChild(el("span", null, ws.name || "Workspace"));
-  h2.appendChild(makePencil("Rename workspace", () => editWorkspaceHeader(h2, wsId)));
-  h2.addEventListener("dblclick", () => editWorkspaceHeader(h2, wsId));
+    /* Placeholder values so a freshly-added widget renders before the next refresh. */
+    function sampleValue() { return Math.round(20 + Math.random() * 80) + "%"; }
+    function sampleSeries() { return Array.from({ length: 8 }, () => Math.round(20 + Math.random() * 80)); }
+    function sampleRows() {
+      return [
+        { metric: "CPU", value: "45%" },
+        { metric: "Memory", value: "62%" },
+        { metric: "Storage", value: "78%" }
+      ];
+    }
 
-  const computersDiv = document.createElement("div");
-  (ws.computers || []).forEach(computer => {
-    const compDiv = el("div", "computer");
-    const h3 = el("h3");
-    h3.appendChild(el("span", null, computer.name || "Computer"));
-    h3.appendChild(makePencil("Rename computer", () => editComputerHeader(h3, computer.id)));
+    function askForName() {
+      return new Promise(resolve => {
+        if (window.prompt) {
+          const name = window.prompt("Enter a name for the new workspace:");
+          resolve(name !== null && name.trim() ? name.trim() : null);
+          return;
+        }
+        const modal = document.createElement("div");
+        modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:9999;";
+        const inp = document.createElement("input");
+        inp.style.cssText = "padding:.5rem 1rem;font-size:1rem;width:200px;";
+        const ok = document.createElement("button");
+        ok.textContent = "OK";
+        ok.style.cssText = "margin-left:1rem;padding:.5rem 1rem;font-size:1rem;";
+        modal.appendChild(inp); modal.appendChild(ok);
+        document.body.appendChild(modal);
+        inp.focus();
+        const done = v => { document.body.removeChild(modal); resolve(v); };
+        ok.onclick = () => done(inp.value.trim() || null);
+        inp.onkeydown = e => {
+          if (e.key === "Enter") done(inp.value.trim() || null);
+          if (e.key === "Escape") done(null);
+        };
+      });
+    }
 
-    const widgetsDiv = el("div", "widgets");
-    (computer.widgets || []).forEach(w => {
-      const wDiv = el("div", "widget" + (w.type === "num" ? " num" : ""));
-      renderWidgetInto(wDiv, w);
-      const rem = el("span", "edit-input delete", "✕");
-      rem.title = "Delete";
-      rem.addEventListener("click", e => { e.stopPropagation(); deleteWidget(wsId, computer.id, w.id); });
-      wDiv.appendChild(rem);
-      widgetsDiv.appendChild(wDiv);
-    });
+    /* ============================ MUTATIONS ============================ */
+    async function addWorkspace(name) {
+      const newId = uniqueId("ws", Object.keys(workspaces));
+      workspaces[newId] = { name, computers: [] };
+      try { await API.create(newId, name); }
+      catch (e) { console.warn('Failed to create workspace', newId, e); }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(workspaces)); } catch (_) { }
+      populateSelector();
+      selectWorkspace(newId);
+    }
+    async function deleteWidget(wsId, compId, wid) {
+      const ws = workspaces[wsId]; if (!ws) return;
+      const comp = ws.computers.find(c => c.id === compId); if (!comp) return;
+      comp.widgets = comp.widgets.filter(w => w.id !== wid);
+      await saveWorkspace(wsId);
+      renderWorkspace(wsId);
+    }
 
-    const addWBtn = el("button", "add-widget-btn", "Add widget");
-    addWBtn.style.cssText = "margin-top:.4rem;background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:.4rem .8rem;cursor:pointer;";
-    addWBtn.style.display = editMode ? "inline-block" : "none";
-    addWBtn.addEventListener("click", () => openAddWidgetModal(wsId, computer.id));
+    /* ============================ CALENDAR (range picker) ============================ */
+    function createCalendar(opts) {
+      const cal = el("div", "calendar");
+      const now = new Date();
+      let viewYear = now.getFullYear(), viewMonth = now.getMonth();
+      let start = null, end = null;
 
-    compDiv.appendChild(h3);
-    compDiv.appendChild(widgetsDiv);
-    compDiv.appendChild(addWBtn);
-    computersDiv.appendChild(compDiv);
-  });
+      const header = el("div", "cal-header");
+      const prevBtn = el("button", "cal-nav", "‹");
+      const label = el("div", "cal-label");
+      const nextBtn = el("button", "cal-nav", "›");
+      header.appendChild(prevBtn); header.appendChild(label); header.appendChild(nextBtn);
 
-  const addCompBtn = el("button", "add-comp-btn", "+ Add computer");
-  addCompBtn.style.cssText = "margin-top:.5rem;background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:.4rem .8rem;cursor:pointer;";
-  addCompBtn.style.display = editMode ? "inline-block" : "none";
-  addCompBtn.addEventListener("click", async () => {
-    const newId = uniqueId("c", ws.computers.map(c => c.id));
-    ws.computers.push({ id: newId, name: "Computer " + newId, widgets: [] });
-    await saveWorkspace(wsId);
-    renderWorkspace(wsId);
-  });
+      const grid = el("div", "cal-grid");
+      ["S", "M", "T", "W", "T", "F", "S"].forEach(d => grid.appendChild(el("div", "cal-dow", d)));
 
-  wsDiv.appendChild(h2);
-  wsDiv.appendChild(computersDiv);
-  wsDiv.appendChild(addCompBtn);
-  container.appendChild(wsDiv);
-  syncSelector(wsId);
-}
+      function dstr(y, m, d) { return y + "-" + pad(m + 1) + "-" + pad(d); }
 
-/* ============================ INLINE EDIT ============================ */
-function editWorkspaceHeader(h2El, wsId){
-  if(!wsId) return;
-  const ws = workspaces[wsId];
-  const inp = document.createElement("input");
-  inp.type = "text"; inp.value = ws.name || "Workspace";
-  inp.style.cssText = "width:100%;padding:.2rem .4rem;box-sizing:border-box;";
-  h2El.textContent = ""; h2El.appendChild(inp);
-  inp.focus(); inp.select();
-  const commit = async () => { ws.name = inp.value.trim() || "Workspace"; await saveWorkspace(wsId); renderWorkspace(wsId); };
-  inp.addEventListener("blur", commit);
-  inp.addEventListener("keydown", e => {
-    if(e.key === "Enter"){ inp.removeEventListener("blur", commit); commit(); }
-    if(e.key === "Escape"){ renderWorkspace(wsId); }
-  });
-}
-function editComputerHeader(h3El, compId){
-  if(!currentWsId) return;
-  const comp = workspaces[currentWsId].computers.find(c => c.id === compId);
-  if(!comp) return;
-  const inp = document.createElement("input");
-  inp.type = "text"; inp.value = comp.name || "Computer";
-  inp.style.cssText = "width:100%;padding:.2rem .4rem;box-sizing:border-box;";
-  h3El.textContent = ""; h3El.appendChild(inp);
-  inp.focus(); inp.select();
-  const commit = async () => { comp.name = inp.value.trim() || "Computer"; await saveWorkspace(currentWsId); renderWorkspace(currentWsId); };
-  inp.addEventListener("blur", commit);
-  inp.addEventListener("keydown", e => {
-    if(e.key === "Enter"){ inp.removeEventListener("blur", commit); commit(); }
-    if(e.key === "Escape"){ renderWorkspace(currentWsId); }
-  });
-}
+      function render() {
+        while (grid.children.length > 7) grid.removeChild(grid.lastChild);
+        label.textContent = new Date(viewYear, viewMonth, 1)
+          .toLocaleString("default", { month: "long", year: "numeric" });
+        const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        for (let i = 0; i < firstDay; i++) grid.appendChild(el("div", "cal-blank"));
+        for (let d = 1; d <= daysInMonth; d++) {
+          const ds = dstr(viewYear, viewMonth, d);
+          const cell = el("div", "cal-day", d);
+          if (!(opts.hasData ? opts.hasData(ds) : true)) cell.classList.add("no-data");
+          if (start && end && ds > start && ds < end) cell.classList.add("in-range");
+          if (ds === start) cell.classList.add("is-start");
+          if (ds === end) cell.classList.add("is-end");
+          cell.addEventListener("click", () => pick(ds));
+          grid.appendChild(cell);
+        }
+      }
+      function pick(ds) {
+        if (!start || (start && end)) { start = ds; end = null; }
+        else if (ds < start) { start = ds; }
+        else { end = ds; }
+        render();
+        if (opts.onChange) opts.onChange({ start, end });
+      }
+      prevBtn.addEventListener("click", () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } render(); });
+      nextBtn.addEventListener("click", () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } render(); });
 
-/* ============================ SELECTOR / ROUTING ============================ */
-function populateSelector(){
-  const selector = document.getElementById("workspaceSelector");
-  selector.innerHTML = "";
-  const ph = document.createElement("option");
-  ph.value = ""; ph.textContent = "— Select workspace —";
-  selector.appendChild(ph);
-  for(const id in workspaces){
-    const opt = document.createElement("option");
-    opt.value = id; opt.textContent = workspaces[id].name || id;
-    selector.appendChild(opt);
-  }
-}
-function syncSelector(wsId){
-  document.getElementById("workspaceSelector").value = wsId;
-}
-function selectWorkspace(wsId){
-  if(!wsId) return;
-  currentWsId = wsId;
-  const params = new URLSearchParams(window.location.search);
-  params.set("ws", wsId);
-  window.history.pushState({ wsId }, "", window.location.pathname + "?" + params.toString());
-  document.getElementById("workspaceSelector").style.display = "block";
-  renderWorkspace(wsId);
-}
+      cal.appendChild(header);
+      cal.appendChild(grid);
+      render();
+      return { el: cal, getRange: () => ({ start, end }) };
+    }
 
-/* ============================ START SCREEN ============================ */
-function renderStartScreen(){
-  const container = document.getElementById("workspaces");
-  container.innerHTML = `
+    /* ============================ ADD-WIDGET DIALOG ============================ */
+    function field(label, control) {
+      const f = el("div", "field");
+      f.appendChild(el("label", null, label));
+      f.appendChild(control);
+      return f;
+    }
+    function makeSelect(options, selected) {
+      const s = document.createElement("select");
+      options.forEach(o => {
+        const opt = document.createElement("option");
+        opt.value = o.id; opt.textContent = o.label;
+        if (o.id === selected) opt.selected = true;
+        s.appendChild(opt);
+      });
+      return s;
+    }
+
+    function openAddWidgetModal(wsId, compId) {
+      const comp = workspaces[wsId].computers.find(c => c.id === compId);
+      if (!comp) return;
+
+      const overlay = el("div", "modal-overlay");
+      const modal = el("div", "modal");
+      modal.appendChild(el("h3", null, "Add widget"));
+
+      const typeField = field("Type", makeSelect(WIDGET_TYPES, "num"));
+      const valueField = field("Value", makeSelect(WIDGET_VALUES, "cpu"));
+      modal.appendChild(typeField);
+      modal.appendChild(valueField);
+
+      const rangeWrap = el("div", "range-wrap");
+      rangeWrap.appendChild(el("label", null, "Date range"));
+      const cal = createCalendar({ hasData: hasData });
+      rangeWrap.appendChild(cal.el);
+
+      const legend = el("div", "cal-legend");
+      const l1 = el("span"); l1.innerHTML = '<span class="legend-swatch has"></span>has data';
+      const l2 = el("span"); l2.innerHTML = '<span class="legend-swatch no"></span>no data (selectable)';
+      legend.appendChild(l1); legend.appendChild(l2);
+      rangeWrap.appendChild(legend);
+
+      const rtRow = el("div", "rt-row");
+      const rtCheck = document.createElement("input");
+      rtCheck.type = "checkbox"; rtCheck.checked = true;
+      rtRow.appendChild(rtCheck);
+      rtRow.appendChild(el("span", null, "End is Realtime (updates periodically)"));
+      rangeWrap.appendChild(rtRow);
+
+      modal.appendChild(rangeWrap);
+
+      const typeSel = typeField.querySelector("select");
+      const valueSel = valueField.querySelector("select");
+
+      function syncVisibility() {
+        rangeWrap.style.display = (typeSel.value === "num") ? "none" : "block";
+      }
+      typeSel.addEventListener("change", syncVisibility);
+      syncVisibility();
+
+      const actions = el("div", "actions");
+      const cancel = el("button", "ghost", "Cancel");
+      const add = el("button", "primary", "Add");
+      actions.appendChild(cancel); actions.appendChild(add);
+      modal.appendChild(actions);
+
+      overlay.appendChild(modal);
+      document.body.appendChild(overlay);
+
+      function close() { document.body.removeChild(overlay); }
+      cancel.onclick = close;
+      overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+
+      add.onclick = async () => {
+        const type = typeSel.value;
+        const w = {
+          id: uniqueId("w", comp.widgets.map(x => x.id)),
+          type,
+          title: titleFromType(type),
+          metric: valueSel.value
+        };
+        if (type === "num") {
+          w.realtime = true;
+          w.value = sampleValue();
+        } else {
+          const range = cal.getRange();
+          const realtime = rtCheck.checked;
+          w.start = range.start || todayStr();
+          w.end = realtime ? "realtime" : (range.end || range.start || todayStr());
+          w.realtime = realtime;
+          if (type === "chart") w.series = sampleSeries();
+          if (type === "table") w.rows = sampleRows();
+        }
+        comp.widgets.push(w);
+        await saveWorkspace(wsId);
+        close();
+        renderWorkspace(wsId);
+      };
+    }
+
+    /* ============================ RENDER ============================ */
+    function drawChart(canvas, w) {
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      const series = (w.series && w.series.length) ? w.series : [50];
+      const max = Math.max.apply(null, series.concat([1]));
+      const n = series.length, gap = 4;
+      const barW = (W - gap * (n + 1)) / n;
+      ctx.fillStyle = "#00d4aa";
+      series.forEach((v, i) => {
+        const h = Math.max(2, (v / max) * (H - 6));
+        const x = gap + i * (barW + gap);
+        ctx.fillRect(x, H - h, barW, h);
+      });
+    }
+    function buildTable(w) {
+      const table = document.createElement("table");
+      const rows = (w.rows && w.rows.length) ? w.rows : [{ metric: "—", value: "—" }];
+      rows.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.appendChild(el("td", null, r.metric || "—"));
+        tr.appendChild(el("td", null, r.value || "—"));
+        table.appendChild(tr);
+      });
+      return table;
+    }
+
+    function renderWidgetInto(wDiv, w) {
+      const badge = w.realtime ? realtimeBadge() : null;
+      if (w.type === "num") {
+        wDiv.appendChild(el("span", "title", (w.title || "Numeric") + rangeLabel(w)));
+        wDiv.appendChild(el("span", "value", (w.value !== undefined && w.value !== null) ? w.value : "—"));
+        if (badge) wDiv.appendChild(badge);
+      }
+      else if (w.type === "chart") {
+        wDiv.appendChild(el("div", "title", (w.title || "Chart") + rangeLabel(w)));
+        const cw = el("div", "chart-widget");
+        const canvas = document.createElement("canvas");
+        canvas.width = 120; canvas.height = 60;
+        cw.appendChild(canvas);
+        wDiv.appendChild(cw);
+        if (badge) wDiv.appendChild(badge);
+        drawChart(canvas, w);
+      }
+      else if (w.type === "table") {
+        wDiv.appendChild(el("div", "title", (w.title || "Table") + rangeLabel(w)));
+        wDiv.appendChild(buildTable(w));
+        if (badge) wDiv.appendChild(badge);
+      }
+      else {
+        wDiv.textContent = JSON.stringify(w);
+      }
+    }
+
+    function renderWorkspace(wsId) {
+      if (!wsId) return;
+      const ws = workspaces[wsId]; if (!ws) return;
+      const container = document.getElementById("workspaces");
+      container.innerHTML = "";
+
+      const wsDiv = el("div", "workspace");
+      const h2 = el("h2");
+      h2.appendChild(el("span", null, ws.name || "Workspace"));
+      h2.appendChild(makePencil("Rename workspace", () => editWorkspaceHeader(h2, wsId)));
+      h2.addEventListener("dblclick", () => editWorkspaceHeader(h2, wsId));
+
+      const computersDiv = document.createElement("div");
+      (ws.computers || []).forEach(computer => {
+
+        const compDiv = el("div", "computer");
+        const h3 = el("h3");
+        h3.appendChild(el("span", null, computer.name || "Computer"));
+        h3.appendChild(makePencil("Rename computer", () => editComputerHeader(h3, computer.id)));
+        // ── id editor (visible in edit mode) ──
+        const idRow = el("div", "comp-id-row");
+        idRow.style.display = editMode ? "flex" : "none";
+        const idLabel = el("label", null, "id");
+        const idInput = document.createElement("input");
+        idInput.type = "text";
+        idInput.className = "comp-id-input";
+        idInput.value = computer.id;
+        idInput.placeholder = "CompID e.g. tnt-mac";
+        idInput.spellcheck = false;
+        idInput.title = "Must match a CompID in the database";
+
+        // live validation against /api/computers (green = match, red = no match)
+        idInput.addEventListener("input", async () => {
+          const val = idInput.value.trim();
+          idInput.classList.remove("id-valid", "id-invalid");
+          if (!val) { idInput.title = "Must match a CompID in the database"; return; }
+          try {
+            const known = await fetch("/api/computers").then(r => r.json());
+            const hit = Array.isArray(known) && known.some(k =>
+              String(k).toLowerCase() === val.toLowerCase());
+            idInput.classList.add(hit ? "id-valid" : "id-invalid");
+            idInput.title = hit
+              ? "✓ Matches a reporting machine"
+              : "⚠ No machine reports this CompID – widgets will show —";
+          } catch { /* endpoint missing – skip validation */ }
+        });
+
+        // commit on blur or Enter
+        const commitId = async () => {
+          const newId = idInput.value.trim();
+          if (newId && newId !== computer.id) {
+            computer.id = newId;
+            await saveWorkspace(wsId);
+            renderWorkspace(wsId);
+          }
+        };
+        idInput.addEventListener("blur", commitId);
+        idInput.addEventListener("keydown", e => {
+          if (e.key === "Enter") { idInput.removeEventListener("blur", commitId); commitId(); }
+          if (e.key === "Escape") { idInput.value = computer.id; renderWorkspace(wsId); }
+        });
+
+        idRow.appendChild(idLabel);
+        idRow.appendChild(idInput);
+        const widgetsDiv = el("div", "widgets");
+        (computer.widgets || []).forEach(w => {
+          const wDiv = el("div", "widget" + (w.type === "num" ? " num" : ""));
+          renderWidgetInto(wDiv, w);
+          const rem = el("span", "edit-input delete", "✕");
+          rem.title = "Delete";
+          rem.addEventListener("click", e => { e.stopPropagation(); deleteWidget(wsId, computer.id, w.id); });
+          wDiv.appendChild(rem);
+          widgetsDiv.appendChild(wDiv);
+        });
+
+        const addWBtn = el("button", "add-widget-btn", "Add widget");
+        addWBtn.style.cssText = "margin-top:.4rem;background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:.4rem .8rem;cursor:pointer;";
+        addWBtn.style.display = editMode ? "inline-block" : "none";
+        addWBtn.addEventListener("click", () => openAddWidgetModal(wsId, computer.id));
+
+        compDiv.appendChild(h3);
+        compDiv.appendChild(widgetsDiv);
+        compDiv.appendChild(idRow);
+        compDiv.appendChild(addWBtn);
+        computersDiv.appendChild(compDiv);
+      });
+
+      const addCompBtn = el("button", "add-comp-btn", "+ Add computer");
+      addCompBtn.style.cssText = "margin-top:.5rem;background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:.4rem .8rem;cursor:pointer;";
+      addCompBtn.style.display = editMode ? "inline-block" : "none";
+      addCompBtn.addEventListener("click", async () => {
+        const newId = uniqueId("c", ws.computers.map(c => c.id));
+        ws.computers.push({ id: newId, name: "Computer " + newId, widgets: [] });
+        await saveWorkspace(wsId);
+        renderWorkspace(wsId);
+      });
+
+      wsDiv.appendChild(h2);
+      wsDiv.appendChild(computersDiv);
+      wsDiv.appendChild(addCompBtn);
+      container.appendChild(wsDiv);
+      syncSelector(wsId);
+    }
+
+    /* ============================ INLINE EDIT ============================ */
+    function editWorkspaceHeader(h2El, wsId) {
+      if (!wsId) return;
+      const ws = workspaces[wsId];
+      const inp = document.createElement("input");
+      inp.type = "text"; inp.value = ws.name || "Workspace";
+      inp.style.cssText = "width:100%;padding:.2rem .4rem;box-sizing:border-box;";
+      h2El.textContent = ""; h2El.appendChild(inp);
+      inp.focus(); inp.select();
+      const commit = async () => { ws.name = inp.value.trim() || "Workspace"; await saveWorkspace(wsId); renderWorkspace(wsId); };
+      inp.addEventListener("blur", commit);
+      inp.addEventListener("keydown", e => {
+        if (e.key === "Enter") { inp.removeEventListener("blur", commit); commit(); }
+        if (e.key === "Escape") { renderWorkspace(wsId); }
+      });
+    }
+    function editComputerHeader(h3El, compId) {
+      if (!currentWsId) return;
+      const comp = workspaces[currentWsId].computers.find(c => c.id === compId);
+      if (!comp) return;
+      const inp = document.createElement("input");
+      inp.type = "text"; inp.value = comp.name || "Computer";
+      inp.style.cssText = "width:100%;padding:.2rem .4rem;box-sizing:border-box;";
+      h3El.textContent = ""; h3El.appendChild(inp);
+      inp.focus(); inp.select();
+      const commit = async () => { comp.name = inp.value.trim() || "Computer"; await saveWorkspace(currentWsId); renderWorkspace(currentWsId); };
+      inp.addEventListener("blur", commit);
+      inp.addEventListener("keydown", e => {
+        if (e.key === "Enter") { inp.removeEventListener("blur", commit); commit(); }
+        if (e.key === "Escape") { renderWorkspace(currentWsId); }
+      });
+    }
+
+    /* ============================ SELECTOR / ROUTING ============================ */
+    function populateSelector() {
+      const selector = document.getElementById("workspaceSelector");
+      selector.innerHTML = "";
+      const ph = document.createElement("option");
+      ph.value = ""; ph.textContent = "— Select workspace —";
+      selector.appendChild(ph);
+      for (const id in workspaces) {
+        const opt = document.createElement("option");
+        opt.value = id; opt.textContent = workspaces[id].name || id;
+        selector.appendChild(opt);
+      }
+    }
+    function syncSelector(wsId) {
+      document.getElementById("workspaceSelector").value = wsId;
+    }
+    function selectWorkspace(wsId) {
+      if (!wsId) return;
+      currentWsId = wsId;
+      const params = new URLSearchParams(window.location.search);
+      params.set("ws", wsId);
+      window.history.pushState({ wsId }, "", window.location.pathname + "?" + params.toString());
+      document.getElementById("workspaceSelector").style.display = "block";
+      renderWorkspace(wsId);
+    }
+
+    /* ============================ START SCREEN ============================ */
+    function renderStartScreen() {
+      const container = document.getElementById("workspaces");
+      container.innerHTML = `
     <div style="text-align:center;padding:2rem;">
       <h2>Welcome</h2>
       <p>Click "+ New workspace" to create your first workspace.</p>
       <button id="createWsBtn" style="font-size:1rem;padding:.5rem 1rem;background:var(--accent);color:#000;border:none;border-radius:var(--radius);cursor:pointer;">Create new workspace</button>
     </div>`;
-  document.getElementById("createWsBtn").addEventListener("click", () => {
-    askForName().then(name => { if(name) addWorkspace(name); });
-  });
-}
-
-/* ============================ WIRING ============================ */
-document.getElementById("editToggle").addEventListener("click", () => {
-  editMode = !editMode;
-  document.getElementById("editToggle").textContent = editMode ? "🖊️ Edit mode ON" : "🖊️ Edit mode OFF";
-  document.body.classList.toggle("edit-mode", editMode);
-  document.querySelectorAll(".add-comp-btn, .add-widget-btn").forEach(b => {
-    b.style.display = editMode ? "inline-block" : "none";
-  });
-});
-document.getElementById("addWsBtn").addEventListener("click", () => {
-  askForName().then(name => { if(name) addWorkspace(name); });
-});
-document.getElementById("saveLayoutBtn").addEventListener("click", async () => {
-  if (currentWsId) await saveWorkspace(currentWsId);
-  const btn = document.getElementById("saveLayoutBtn");
-  const old = btn.textContent;
-  btn.textContent = "💾 Saved!";
-  setTimeout(() => { btn.textContent = old; }, 1200);
-});
-document.getElementById("workspaceSelector").addEventListener("change", e => {
-  const newId = e.target.value;
-  if(newId && newId !== currentWsId) selectWorkspace(newId);
-});
-
-/* ============================ LIVE REFRESH ============================ */
-async function refreshRealtime(){
-  if(!currentWsId) return;
-  try {
-    const data = await API.loadOne(currentWsId);
-    const local = workspaces[currentWsId];
-    if (!local || !data.computers) return;
-    data.computers.forEach(comp => {
-      const lc = local.computers.find(c => c.id === comp.id);
-      if (!lc) return;
-      comp.widgets.forEach(w => {
-        const lw = lc.widgets.find(x => x.id === w.id);
-        if (!lw) return;
-        if (lw.type === "num")   lw.value  = w.value;
-        if (lw.type === "chart") lw.series = w.series;
-        if (lw.type === "table") lw.rows   = w.rows;
+      document.getElementById("createWsBtn").addEventListener("click", () => {
+        askForName().then(name => { if (name) addWorkspace(name); });
       });
-    });
-    renderWorkspace(currentWsId);
-  } catch(e){
-    console.warn('refresh failed', e);
-  }
-}
-setInterval(refreshRealtime, 30000);
+    }
 
-/* ============================ INIT ============================ */
-async function init(){
-  workspaces = await loadLayout();
-  populateSelector();
-  const wsIdFromUrl = new URLSearchParams(window.location.search).get("ws");
-  if(wsIdFromUrl && workspaces[wsIdFromUrl]){
-    selectWorkspace(wsIdFromUrl);
-  } else if(Object.keys(workspaces).length){
-    selectWorkspace(Object.keys(workspaces)[0]);
-  } else {
-    renderStartScreen();
-  }
-}
-document.addEventListener("DOMContentLoaded", init);
-</script>
+    /* ============================ WIRING ============================ */
+    document.getElementById("editToggle").addEventListener("click", () => {
+      editMode = !editMode;
+      document.getElementById("editToggle").textContent = editMode ? "🖊️ Edit mode ON" : "🖊️ Edit mode OFF";
+      document.body.classList.toggle("edit-mode", editMode);
+      document.querySelectorAll(".add-comp-btn, .add-widget-btn").forEach(b => {
+        b.style.display = editMode ? "inline-block" : "none";
+      });
+      document.querySelectorAll(".comp-id-row").forEach(r => {
+  r.style.display = editMode ? "flex" : "none";
+});
+    });
+    document.getElementById("addWsBtn").addEventListener("click", () => {
+      askForName().then(name => { if (name) addWorkspace(name); });
+    });
+    document.getElementById("saveLayoutBtn").addEventListener("click", async () => {
+      if (currentWsId) await saveWorkspace(currentWsId);
+      const btn = document.getElementById("saveLayoutBtn");
+      const old = btn.textContent;
+      btn.textContent = "💾 Saved!";
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    });
+    document.getElementById("workspaceSelector").addEventListener("change", e => {
+      const newId = e.target.value;
+      if (newId && newId !== currentWsId) selectWorkspace(newId);
+    });
+
+    /* ============================ LIVE REFRESH ============================ */
+    async function refreshRealtime() {
+      if (!currentWsId) return;
+      try {
+        const data = await API.loadOne(currentWsId);
+        const local = workspaces[currentWsId];
+        if (!local || !data.computers) return;
+        data.computers.forEach(comp => {
+          const lc = local.computers.find(c => c.id === comp.id);
+          if (!lc) return;
+          comp.widgets.forEach(w => {
+            const lw = lc.widgets.find(x => x.id === w.id);
+            if (!lw) return;
+            if (lw.type === "num") lw.value = w.value;
+            if (lw.type === "chart") lw.series = w.series;
+            if (lw.type === "table") lw.rows = w.rows;
+          });
+        });
+        renderWorkspace(currentWsId);
+      } catch (e) {
+        console.warn('refresh failed', e);
+      }
+    }
+    setInterval(refreshRealtime, 30000);
+
+    /* ============================ INIT ============================ */
+    async function init() {
+      workspaces = await loadLayout();
+      populateSelector();
+      const wsIdFromUrl = new URLSearchParams(window.location.search).get("ws");
+      if (wsIdFromUrl && workspaces[wsIdFromUrl]) {
+        selectWorkspace(wsIdFromUrl);
+      } else if (Object.keys(workspaces).length) {
+        selectWorkspace(Object.keys(workspaces)[0]);
+      } else {
+        renderStartScreen();
+      }
+    }
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
 </body>
+
 </html>

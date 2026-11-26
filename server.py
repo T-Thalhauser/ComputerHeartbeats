@@ -271,6 +271,7 @@ def build_workspace(cursor, ws_id, setup_raw):
         comp_id = comp.get("id")
         out_widgets = []
         for w in comp.get("widgets", []):
+            w["value"] = latest_value(cursor, comp["id"], w.get("metric", ""))
             metric = w.get("metric")
             val = latest_value(cursor, comp_id, metric)   # cpu/mem/dsk -> 0-100, net -> raw
             out_w = dict(w)
