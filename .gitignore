@@ -3,3 +3,7 @@
 *.mysql-notebook
 Dockerfile.*
 docker-compose.yml
+__pycache__/*
+venv/*
+client_probe*
+*.sh

@@ -105,7 +105,7 @@ CREATE TABLE ServerWorkspaces(
 
 );
 CREATE TABLE UserWorkspace(
-    workspaceID VARCHAR(75),
+    workspaceID VARCHAR(75) PRIMARY KEY,
     UserID INT,
     CONSTRAINT fk_userID_Workspaces FOREIGN KEY (UserID) REFERENCES Users(UserID) ON DELETE CASCADE,
     CONSTRAINT fk_WorkspaceID_UserWorkSpace FOREIGN KEY(workspaceID) REFERENCES ServerWorkspaces(workspaceID) ON DELETE CASCADE

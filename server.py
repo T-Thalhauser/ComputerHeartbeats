@@ -3,6 +3,7 @@ import json
 import base64
 import logging
 import time
+import datetime
 import dotenv
 import fastapi
 import pymysql
@@ -15,7 +16,7 @@ import bcrypt
 import jwt
 from datetime import datetime, timedelta, timezone
 
-
+dotenv.load_dotenv()
 # ---------------------------------------------------------------- models
 class WidgetIn(BaseModel):
     id: str
@@ -42,13 +43,12 @@ class LoginIn(BaseModel):
 
 
 # ---------------------------------------------------------------- config
-dotenv.load_dotenv()
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("heartbeat")
 
 app = fastapi.FastAPI(title="Server Heartbeat API", version="0.1.0")
 
-SECRET_KEY = os.environ.get("HB_SECRET", "change-me-to-a-long-random-string")
+SECRET_KEY = os.environ.get("SECRET_KEY")
 ALGORITHM  = "HS256"
 TTL_HOURS  = 24
 
@@ -61,11 +61,11 @@ def make_token(user_id: int) -> str:
         "iat": now,
         "exp": now + timedelta(hours=TTL_HOURS),
     }
-    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM) 
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM) #type: ignore
 
 def resolve_token(token: str) -> Optional[int]:
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM]) 
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM]) #type: ignore
         return int(payload["sub"])
     except jwt.PyJWTError: 
         return None
@@ -82,16 +82,15 @@ def get_current_user(authorization: str = Header(None)) -> int:
 # ---------------------------------------------------------------- db
 def get_conn():
     return pymysql.connect(
-        host="localhost",
-        user=os.getenv("db_user", ""),
-        password=os.getenv("db_pass", ""),
-        database="computerheartbeatproj",
-    )
+        host=os.getenv("DB_HOST"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"), #type: ignore
+        database=os.getenv("DB_NAME"),
+    ) #type: ignore
 
 
 # ---------------------------------------------------------------- crypto / validation
-with open("secret.key", "rb") as _f:
-    _key = base64.urlsafe_b64decode(_f.read().strip())
+_key = base64.urlsafe_b64decode(os.getenv("Secret_dot_key",os.getenv("Secret_dot_key"))) #type: ignore
 aesgcm = AESGCM(_key)
 
 def decryption(payload: str) -> dict:
@@ -99,11 +98,17 @@ def decryption(payload: str) -> dict:
     nonce, encrypted = raw[:12], raw[12:]
     return json.loads(aesgcm.decrypt(nonce, encrypted, None))
 
+def encrypt_str(payload:str) -> bytes:
+    bytes_payload = bytes(payload,encoding='UTF-8')
+    noonce = os.urandom(12)
+    encrypted = base64.urlsafe_b64encode(noonce+aesgcm.encrypt(noonce,bytes_payload,None))
+    return encrypted
+
 def verify_api_key(cur,key):
     pass
 
 def check_json(s: dict) -> bool:
-    REQUIRED = ["API_key","CompID", "CompName", "CPU_pct", "MEM_use", "MEM_tot",
+    REQUIRED = ["API_key","CompID", "CompName","Client_Version", "CPU_pct", "MEM_use", "MEM_tot",
                 "DSK_use", "DSK_tot", "NET_con", "NET_use", "SYS_ctm", "SYS_tmz"]
     return all(k in s for k in REQUIRED)
 
@@ -157,9 +162,43 @@ def send_report_to_db(s: dict):
         raise
     finally:
         conn.close()
-
-@app.post("/report", status_code=202)
+def _version_str_sort_code(version_str:str):
+    version_dir = version_str.split('.')
+    print(version_dir)
+    return int(version_dir[0])*100_000+int(version_dir[1])*1_000+int(version_dir[2])
+def complies_with_version_coding(s:str):
+    if len(s.split('.')) == 3:
+        return True
+    return False
+def _get_latest_version():
+    root_dir = './client_probe'
+    dirs = os.listdir("./client_probe/")
+    sortable_version_dirs = [(_version_str_sort_code(version_dir),version_dir) for version_dir in dirs if complies_with_version_coding(version_dir)]
+    sortable_version_dirs.sort(key = lambda x: x[0],reverse=True)
+    active = False
+    version = "0.0.0"
+    for i in range(len(sortable_version_dirs)):
+        latest = sortable_version_dirs[i]
+        try:
+            with open(f"{root_dir}/{latest[1]}/version.json",'r') as file:
+                read = file.read()
+                active = json.loads(read)['active']
+                if active:
+                    version = json.loads(read)['version']
+                    break
+        except FileNotFoundError:
+            print(f"{latest[1]}version.json Not found")
+    if version == "0.0.0":
+        raise RuntimeError("No versions found")
+    return version
+def _debug_print_gen(func_name):
+    def _debug_print(*args):
+        print(f"{func_name}:",*args,sep=', ')
+    return _debug_print
+@app.post("/report/", status_code=202)
 def report(item_raw: str = Body(...)):
+    debug_print = _debug_print_gen('report')
+    debug_print("Report Recieved")
     try:
         item = decryption(item_raw)
     except Exception:
@@ -179,7 +218,19 @@ def report(item_raw: str = Body(...)):
     except Exception:
         log.exception("report failed")
         raise HTTPException(500, "Failed to store report")
-    return {"status": "accepted"}
+    c_version = item['Client_Version']
+    debug_print(f"{c_version =}")
+    latest_version = _get_latest_version()
+    debug_print(f"{latest_version =}")
+    if _version_str_sort_code(c_version) != _version_str_sort_code(latest_version):
+        debug_print(f"update needed")
+
+        #update needed
+        new_version_py = f"./client_probe/{latest_version}/probe.py"
+        with open(new_version_py,'r') as file:
+            new_file = file.read()
+        return {"status":"accepted","version_info":1,"new_version":encrypt_str(new_file)}
+    return {"status": "accepted","version_info":0}
 
 
 # ---------------------------------------------------------------- app shell
@@ -208,20 +259,6 @@ def login(body: LoginIn):
     if not row:
         raise HTTPException(401, "Invalid email or password")
     user_id, stored_hash = row[0], row[1].encode("utf-8")
-    print(stored_hash,body.password.encode("utf-8"))
-    print(type(stored_hash))
-    print(repr(stored_hash))
-    print(len(stored_hash))
-    print("EMAIL:", body.email)
-    print("PASSWORD:", repr(body.password))
-    print("PASSWORD LEN:", len(body.password))
-
-    print("USER FOUND:", user_id is not None)
-
-    print("STORED HASH TYPE:", type(stored_hash))
-    print("STORED HASH:", repr(stored_hash))
-    print("STORED HASH LEN:", len(stored_hash) if stored_hash else None)
-
     if isinstance(stored_hash, str):
         stored_hash = stored_hash.encode("utf-8")
 
@@ -284,6 +321,10 @@ def latest_value(cursor, comp_id, metric,is_pct:bool=False):
         cursor.execute("SELECT Speed FROM ComputerNetConnection WHERE CompID=%s ORDER BY SysTime DESC LIMIT 1", (comp_id,))
         row = cursor.fetchone()
         return row[0] if row else None
+    if metric == "lasthb":
+        cursor.execute("SELECT SysTime FROM ComputerLastHeartBeat WHERE CompID=%s", (comp_id))
+        row = cursor.fetchnone()
+        print(row)
     return None
 
 def build_workspace(cursor, ws_id, setup_raw):
@@ -613,4 +654,5 @@ def analytics_page():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run("server:app", host="0.0.0.0", port=8000,reload=True)
+    #print(_get_latest_version())

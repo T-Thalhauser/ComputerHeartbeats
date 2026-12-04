@@ -146,8 +146,12 @@ ANALYTICS_HTML = """
       <button id="insertBtn">Insert example</button>
       <button id="runBtn" class="primary">Run</button>
     </div>
+<button id="downloadCsvBtn" type="button"
+        style="padding:.5rem .9rem;background:#00d4aa;color:#000;border:none;border-radius:8px;cursor:pointer;">
+  ⬇️ Download CSV
+</button>
   </header>
-
+	
   <div class="main">
     <textarea id="code" spellcheck="false"></textarea>
     <pre id="output">Click “Run” to execute the Python code above.</pre>
@@ -352,7 +356,46 @@ else:
     });
 
     codeEl.value = EXAMPLES.load;
-  </script>
+	document.getElementById("downloadCsvBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("downloadCsvBtn");
+  const oldText = btn.textContent;
+
+  btn.textContent = "Downloading...";
+  btn.disabled = true;
+
+  try {
+    const token =
+      localStorage.getItem("hb_token") ||
+      localStorage.getItem("token") ||
+      "";
+
+    const res = await fetch("/api/analytics/heartbeats.csv?limit=20000", {
+      headers: token ? { "Authorization": "Bearer " + token } : {}
+    });
+
+    if (!res.ok) {
+      throw new Error("HTTP " + res.status);
+    }
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "analytics-heartbeats.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert("CSV download failed: " + err.message);
+  } finally {
+    btn.textContent = oldText;
+    btn.disabled = false;
+  }
+});
+</script>
 </body>
 </html>
 """
